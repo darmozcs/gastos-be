@@ -20,6 +20,8 @@ API que importa los avisos de consumo de tarjeta que llegan por mail (Gmail) y l
 | GET | `/api/transactions?from&to&card&merchant&currency&page&size` | Movimientos (paginado) |
 | GET | `/api/transactions/summary?...` | Total por moneda con los mismos filtros |
 | GET | `/api/transactions/cards` | Tarjetas conocidas |
+| GET | `/api/merchants` | Comercios con su nombre propio, cantidad de movimientos y último uso |
+| PUT | `/api/merchants/alias` | Pone el nombre propio de un comercio `{ "merchant": "...", "alias": "..." }` (alias vacío lo quita) |
 | GET/POST/PUT | `/api/templates[/{id}]` | Templates de parseo |
 | POST | `/api/templates/{id}/test` | Prueba un template con el cuerpo de un mail `{ "body": "..." }` |
 

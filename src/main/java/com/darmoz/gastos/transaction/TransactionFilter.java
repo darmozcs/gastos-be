@@ -6,16 +6,21 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.criteria.CommonAbstractCriteria;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
+
+import com.darmoz.gastos.merchant.MerchantAlias;
 
 import org.springframework.data.jpa.domain.Specification;
 
 /** Filtros del listado. from/to son días (inclusive) en la zona horaria configurada. */
 public record TransactionFilter(LocalDate from, LocalDate to, String card, String merchant, String currency) {
 
-	public Predicate[] predicates(Root<CardTransaction> root, CriteriaBuilder cb, ZoneId zone) {
+	public Predicate[] predicates(Root<CardTransaction> root, CommonAbstractCriteria query, CriteriaBuilder cb,
+			ZoneId zone) {
 		List<Predicate> list = new ArrayList<>();
 		if (from != null) {
 			Instant start = from.atStartOfDay(zone).toInstant();
@@ -29,7 +34,12 @@ public record TransactionFilter(LocalDate from, LocalDate to, String card, Strin
 			list.add(cb.equal(root.get("cardLast4"), card.trim()));
 		}
 		if (merchant != null && !merchant.isBlank()) {
-			list.add(cb.like(cb.lower(root.get("merchant")), "%" + merchant.trim().toLowerCase() + "%"));
+			// Busca en el nombre original y en el nombre propio (alias) del comercio.
+			String pattern = "%" + merchant.trim().toLowerCase() + "%";
+			Subquery<String> aliased = query.subquery(String.class);
+			Root<MerchantAlias> alias = aliased.from(MerchantAlias.class);
+			aliased.select(alias.get("merchant")).where(cb.like(cb.lower(alias.get("alias")), pattern));
+			list.add(cb.or(cb.like(cb.lower(root.get("merchant")), pattern), root.get("merchant").in(aliased)));
 		}
 		if (currency != null && !currency.isBlank()) {
 			list.add(cb.equal(root.get("currency"), currency.trim().toUpperCase()));
@@ -38,6 +48,6 @@ public record TransactionFilter(LocalDate from, LocalDate to, String card, Strin
 	}
 
 	public Specification<CardTransaction> toSpecification(ZoneId zone) {
-		return (root, query, cb) -> cb.and(predicates(root, cb, zone));
+		return (root, query, cb) -> cb.and(predicates(root, query, cb, zone));
 	}
 }
