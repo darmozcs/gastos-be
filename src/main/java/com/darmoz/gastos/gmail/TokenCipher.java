@@ -12,6 +12,7 @@ import javax.crypto.spec.SecretKeySpec;
 
 import com.darmoz.gastos.config.GastosProperties;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /** AES-256-GCM para guardar el refresh token de Gmail en la base. Formato: base64(iv || ciphertext). */
@@ -24,6 +25,7 @@ public class TokenCipher {
 
 	private final String base64Key;
 
+	@Autowired
 	public TokenCipher(GastosProperties properties) {
 		this(properties.tokenKey());
 	}
