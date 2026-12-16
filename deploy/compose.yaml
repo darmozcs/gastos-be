@@ -1,0 +1,26 @@
+name: gastos-be
+
+services:
+  gastos-be:
+    image: ${GASTOS_BE_IMAGE:-ghcr.io/darmozcs/gastos-be:latest}
+    container_name: gastos-be
+    restart: unless-stopped
+    env_file: .env
+    mem_limit: 512m
+    networks:
+      - proxy
+      - data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.gastos-be.rule=Host(`${GASTOS_BE_DOMAIN}`) && PathPrefix(`${GASTOS_API_PATH_PREFIX}`)"
+      - "traefik.http.routers.gastos-be.entrypoints=websecure"
+      - "traefik.http.routers.gastos-be.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.gastos-be.middlewares=secure-headers@file,gastos-auth@file"
+      - "traefik.http.services.gastos-be.loadbalancer.server.port=${APP_PORT:-8085}"
+
+networks:
+  proxy:
+    external: true
+  data:
+    external: true
