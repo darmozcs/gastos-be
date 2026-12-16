@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: gastos-api
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:gastos}
+    username: ${DB_USER:gastos}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    table: gas_flyway_schema_history
+    baseline-on-migrate: true
+    baseline-version: 0
+
+server:
+  port: ${APP_PORT:8085}
+  servlet:
+    context-path: ${GASTOS_API_PATH_PREFIX:/gastos-api}
+  # Detrás de Traefik: respeta X-Forwarded-* para armar URLs.
+  forward-headers-strategy: framework
+
+gastos:
+  # Zona horaria para los filtros por día (from/to) del listado.
+  timezone: ${GASTOS_TIMEZONE:America/Montevideo}
+  # URL pública de la UI: a dónde vuelve el navegador después de conectar Gmail.
+  ui-url: ${GASTOS_UI_URL:http://localhost:5173/}
+  # Clave AES-256 (base64 de 32 bytes) con la que se encripta el refresh token de Gmail.
+  # Generar con: openssl rand -base64 32
+  token-key: ${GASTOS_TOKEN_KEY:}
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    # Tiene que coincidir con el redirect URI registrado en Google Cloud.
+    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8085/gastos-api/api/gmail/callback}
+  sync:
+    enabled: ${GASTOS_SYNC_ENABLED:true}
+    interval: ${GASTOS_SYNC_INTERVAL:PT5M}
+    # Primer sync sin historial: cuántos días hacia atrás buscar.
+    initial-days: ${GASTOS_SYNC_INITIAL_DAYS:30}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
