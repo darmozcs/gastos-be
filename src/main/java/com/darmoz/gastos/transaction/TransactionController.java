@@ -4,12 +4,14 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Tuple;
+import jakarta.servlet.http.HttpServletRequest;
 
 import com.darmoz.gastos.config.GastosProperties;
 import com.darmoz.gastos.merchant.MerchantAliasRepository;
@@ -68,8 +70,9 @@ public class TransactionController {
 			@RequestParam(required = false) String merchant,
 			@RequestParam(required = false) String currency,
 			@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "25") int size) {
-		var filter = new TransactionFilter(from, to, card, merchant, currency);
+			@RequestParam(defaultValue = "25") int size,
+			HttpServletRequest request) {
+		var filter = new TransactionFilter(from, to, card, merchant, merchants(request), currency);
 		var pageable = PageRequest.of(Math.max(0, page), Math.clamp(size, 1, 200),
 				Sort.by(Sort.Order.desc("transactionAt"), Sort.Order.desc("id")));
 		var result = repository.findAll(filter.toSpecification(zone), pageable);
@@ -86,8 +89,9 @@ public class TransactionController {
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
 			@RequestParam(required = false) String card,
 			@RequestParam(required = false) String merchant,
-			@RequestParam(required = false) String currency) {
-		var filter = new TransactionFilter(from, to, card, merchant, currency);
+			@RequestParam(required = false) String currency,
+			HttpServletRequest request) {
+		var filter = new TransactionFilter(from, to, card, merchant, merchants(request), currency);
 		var cb = em.getCriteriaBuilder();
 		var query = cb.createTupleQuery();
 		var root = query.from(CardTransaction.class);
@@ -99,6 +103,15 @@ public class TransactionController {
 		return em.createQuery(query).getResultList().stream()
 				.map((Tuple t) -> new CurrencyTotal(t.get(0, String.class), t.get(1, BigDecimal.class), t.get(2, Long.class)))
 				.toList();
+	}
+
+	/**
+	 * Comercios exactos (?merchants=A&merchants=B). Se leen crudos del request porque Spring separa por comas
+	 * un valor único al convertirlo a lista, y un nombre de comercio puede tener comas.
+	 */
+	private static List<String> merchants(HttpServletRequest request) {
+		String[] values = request.getParameterValues("merchants");
+		return values == null ? List.of() : Arrays.stream(values).filter(v -> !v.isBlank()).distinct().toList();
 	}
 
 	@GetMapping("/cards")

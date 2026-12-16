@@ -17,7 +17,7 @@ API que importa los avisos de consumo de tarjeta que llegan por mail (Gmail) y l
 | DELETE | `/api/gmail` | Desconecta la cuenta |
 | POST | `/api/sync` | Sync incremental ahora |
 | POST | `/api/sync/backfill?since=YYYY-MM-DD` | Importa el histórico desde esa fecha |
-| GET | `/api/transactions?from&to&card&merchant&currency&page&size` | Movimientos (paginado) |
+| GET | `/api/transactions?from&to&card&merchant&merchants&currency&page&size` | Movimientos (paginado). `merchant` busca por texto; `merchants` (repetible) filtra por comercios exactos |
 | GET | `/api/transactions/summary?...` | Total por moneda con los mismos filtros |
 | GET | `/api/transactions/cards` | Tarjetas conocidas |
 | GET | `/api/merchants` | Comercios con su nombre propio, cantidad de movimientos y último uso |
